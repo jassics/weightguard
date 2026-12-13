@@ -35,7 +35,7 @@ inputs:
     required: false
     default: "true"
   version:
-    description: "weightguard PyPI version to install. Defaults to latest."
+    description: "weightguard PyPI version to install. Defaults to the version bundled with this action."
     required: false
     default: ""
   sarif-output:
@@ -66,7 +66,9 @@ runs:
         if [ -n "${{ inputs.version }}" ]; then
           pip install "weightguard==${{ inputs.version }}"
         else
-          pip install weightguard
+          # Install the code this action ships with, so the action and the CLI
+          # it calls can never drift apart.
+          pip install "$GITHUB_ACTION_PATH"
         fi
 
     - name: Resolve scan directory
@@ -126,16 +128,20 @@ runs:
         policy_flag="--apply-policy"
         [ "${{ inputs.apply-policy }}" = "false" ] && policy_flag="--no-apply-policy"
 
+        # GitHub runs this with `bash -e`, so capture the exit code explicitly:
+        # otherwise a finding ends the script before the SARIF path is recorded.
+        exit_code=0
         if [ "${{ inputs.format }}" = "sarif" ]; then
           weightguard scan "${{ steps.targets.outputs.scan-path }}" \
             --fail-on "${{ inputs.fail-on }}" --format sarif $prov_flag $policy_flag \
-            > "${{ inputs.sarif-output }}"
-          exit_code=$?
-          echo "sarif-file=${{ inputs.sarif-output }}" >> "$GITHUB_OUTPUT"
+            > "${{ inputs.sarif-output }}" || exit_code=$?
+          # 0 = clean, 1 = findings; anything else means no valid SARIF was written.
+          if [ "$exit_code" -le 1 ]; then
+            echo "sarif-file=${{ inputs.sarif-output }}" >> "$GITHUB_OUTPUT"
+          fi
         else
           weightguard scan "${{ steps.targets.outputs.scan-path }}" \
-            --fail-on "${{ inputs.fail-on }}" --format "${{ inputs.format }}" $prov_flag $policy_flag
-          exit_code=$?
+            --fail-on "${{ inputs.fail-on }}" --format "${{ inputs.format }}" $prov_flag $policy_flag || exit_code=$?
         fi
 
         exit $exit_code
