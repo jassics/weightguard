@@ -136,7 +136,7 @@ jobs:
         with:
           fetch-depth: 0   # full history, needed to diff against the PR base
 
-      - uses: jassics/weightguard@v0.2.0
+      - uses: jassics/weightguard@v0.2.1
         id: weightguard
         with:
           fail-on: HIGH

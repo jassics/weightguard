@@ -1,6 +1,6 @@
 [project]
 name = "weightguard"
-version = "0.2.0"
+version = "0.2.1"
 description = "Multi-format security scanner for ML model artifacts: pickle/PyTorch (incl. zip-container), NumPy, Joblib, Keras Lambda-layer, ONNX custom-op, and GGUF header checks."
 readme = "README.md"
 license = "MIT"

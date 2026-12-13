@@ -36,7 +36,7 @@ jobs:
 
       - name: Scan changed model artifacts
         id: weightguard
-        uses: jassics/weightguard@v0.2.0
+        uses: jassics/weightguard@v0.2.1
         with:
           fail-on: HIGH
 
