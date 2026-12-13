@@ -92,22 +92,35 @@ runs:
           fi
         fi
 
-        pattern=$(weightguard list-extensions | sed 's/\./\\./g' | paste -sd '|' -)
+        # Never treat "can't tell what changed" as "nothing changed".
+        if ! git rev-parse --verify --quiet "$base_ref^{commit}" >/dev/null; then
+          echo "::warning::weightguard can't find base commit '$base_ref', so it is scanning the whole checkout. Set fetch-depth: 0 on actions/checkout to scan only changed files."
+          echo "scan-path=." >> "$GITHUB_OUTPUT"
+          echo "count=unknown" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
 
-        changed=$(git diff --name-only --diff-filter=ACMR "$base_ref" HEAD -- . | grep -E "($pattern)\$" || true)
+        extensions=$(weightguard list-extensions | tr '[:upper:]' '[:lower:]')
+
+        # NUL-separated, because git quotes and escapes unusual names otherwise.
+        changed_list="$RUNNER_TEMP/weightguard-changed.list"
+        git diff -z --name-only --diff-filter=ACMRT "$base_ref" HEAD -- . > "$changed_list"
 
         staging_dir="$RUNNER_TEMP/weightguard-changed"
         mkdir -p "$staging_dir"
         count=0
-        if [ -n "$changed" ]; then
-          while IFS= read -r f; do
-            [ -z "$f" ] && continue
-            [ -f "$f" ] || continue
-            mkdir -p "$staging_dir/$(dirname "$f")"
-            cp "$f" "$staging_dir/$f"
-            count=$((count + 1))
-          done <<< "$changed"
-        fi
+        while IFS= read -r -d '' f; do
+          [ -f "$f" ] || continue
+          name=$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')
+          for ext in $extensions; do
+            if [ "${name%"$ext"}" != "$name" ]; then
+              mkdir -p "$staging_dir/$(dirname -- "$f")"
+              cp -- "$f" "$staging_dir/$f"
+              count=$((count + 1))
+              break
+            fi
+          done
+        done < "$changed_list"
 
         echo "scan-path=$staging_dir" >> "$GITHUB_OUTPUT"
         echo "count=$count" >> "$GITHUB_OUTPUT"

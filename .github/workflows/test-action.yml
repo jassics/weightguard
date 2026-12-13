@@ -26,7 +26,10 @@ jobs:
           git config user.email "ci@example.com"
           git config user.name "ci"
           cp /tmp/wg-fixture/malicious.pkl malicious.pkl
-          git add malicious.pkl
+          # Names that once slipped past the changed-file filter.
+          cp /tmp/wg-fixture/malicious.pkl modèle.pkl
+          cp /tmp/wg-fixture/malicious.pkl UPPER.PKL
+          git add malicious.pkl modèle.pkl UPPER.PKL
           git commit -m "test: add known-malicious pickle fixture"
 
       - name: Run weightguard action (expect failure)
@@ -45,12 +48,12 @@ jobs:
           fi
           echo "OK: action correctly failed on malicious fixture."
 
-      - name: Assert SARIF output exists and has a result
+      - name: Assert SARIF reports every malicious file
         run: |
           test -f "${{ steps.weightguard.outputs.sarif-file }}"
           count=$(jq '.runs[0].results | length' "${{ steps.weightguard.outputs.sarif-file }}")
-          if [ "$count" -lt 1 ]; then
-            echo "Expected at least one SARIF result, got $count"
+          if [ "$count" -lt 3 ]; then
+            echo "Expected a SARIF result for each of 3 malicious files, got $count"
             exit 1
           fi
           echo "OK: SARIF has $count result(s)."
