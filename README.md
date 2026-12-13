@@ -172,6 +172,10 @@ uv sync
 uv run pytest -q
 ```
 
+## About the author
+
+Built by [Sanjeev Jaiswal](https://sanjeevjaiswal.com), an independent [AI security architect](https://sanjeevjaiswal.com/ai-security-architect/) and advisor for startups. Connect on [LinkedIn](https://www.linkedin.com/in/jassics/).
+
 ## License
 
 MIT
